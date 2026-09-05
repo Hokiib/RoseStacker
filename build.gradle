@@ -43,17 +43,6 @@ allprojects {
         maven { url = 'https://nexus.neetgames.com/repository/maven-releases/' }
         maven { url = 'https://repo.userderezzed.dev/releases' }
         maven { url = 'https://jitpack.io' }
-
-        maven {
-            url = 'https://repo.rosewooddev.io/repository/maven-public'
-            credentials {
-                username project.mavenUser
-                password project.mavenPassword
-                authentication {
-                    basic(BasicAuthentication)
-                }
-            }
-        }
     }
 
     dependencies {

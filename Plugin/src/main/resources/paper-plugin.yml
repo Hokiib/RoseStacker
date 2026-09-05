@@ -7,13 +7,7 @@ api-version: '1.19'
 dependencies:
   - name: Boss
     required: false
-  - name: Citizens
-    required: false
   - name: CoreProtect
-    required: false
-  - name: EliteMobs
-    required: false
-  - name: EpicBosses
     required: false
   - name: InfernalMobs
     required: false
@@ -38,10 +32,6 @@ dependencies:
   - name: RoseLoot
     required: false
   - name: ShopGUIPlus
-    required: false
-  - name: Shopkeepers
-    required: false
-  - name: SimplePets
     required: false
   - name: SuperiorSkyblock2
     required: false

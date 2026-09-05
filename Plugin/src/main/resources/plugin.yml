@@ -7,10 +7,7 @@ api-version: '1.13'
 loadbefore: [ShopGUIPlus]
 softdepend:
   - Boss
-  - Citizens
   - CoreProtect
-  - EliteMobs
-  - EpicBosses
   - InfernalMobs
   - Insights
   - Jobs
@@ -23,8 +20,6 @@ softdepend:
   - ProCosmetics
   - RoseLoot
   - ShopGUIPlus
-  - Shopkeepers
-  - SimplePets
   - SuperiorSkyblock2
   - VillagerMarket
   - WildChests

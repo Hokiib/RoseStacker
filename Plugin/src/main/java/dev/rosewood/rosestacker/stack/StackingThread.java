@@ -530,8 +530,21 @@ public class StackingThread implements StackingLogic, AutoCloseable {
 
     @Override
     public int removeAllEntityStacks() {
+        Set<EntityType> excludedEntityTypes = SettingKey.MISC_CLEARALL_EXCLUDED_ENTITY_TYPES.get().stream()
+                .map(String::toUpperCase)
+                .map(x -> {
+                    try {
+                        return EntityType.valueOf(x);
+                    } catch (IllegalArgumentException e) {
+                        return null;
+                    }
+                })
+                .filter(Objects::nonNull)
+                .collect(Collectors.toSet());
+
         List<StackedEntity> toRemove = this.stackedEntities.values().stream()
                 .filter(x -> x.getEntity() != null && x.getEntity().getType() != EntityType.PLAYER)
+                .filter(x -> !excludedEntityTypes.contains(x.getEntity().getType()))
                 .filter(x -> x.getStackSize() != 1 || SettingKey.MISC_CLEARALL_REMOVE_SINGLE.get())
                 .toList();
 
