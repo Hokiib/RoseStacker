@@ -6,12 +6,7 @@ import dev.rosewood.rosegarden.RosePlugin;
 import dev.rosewood.rosegarden.compatibility.CompatibilityAdapter;
 import dev.rosewood.rosegarden.scheduler.task.ScheduledTask;
 import dev.rosewood.rosestacker.config.SettingKey;
-import dev.rosewood.rosestacker.event.EntityStackClearEvent;
-import dev.rosewood.rosestacker.event.EntityStackEvent;
-import dev.rosewood.rosestacker.event.EntityUnstackEvent;
-import dev.rosewood.rosestacker.event.ItemStackClearEvent;
-import dev.rosewood.rosestacker.event.ItemStackEvent;
-import dev.rosewood.rosestacker.event.PreDropStackedItemsEvent;
+import dev.rosewood.rosestacker.event.*;
 import dev.rosewood.rosestacker.hook.NPCsHook;
 import dev.rosewood.rosestacker.hook.WorldGuardHook;
 import dev.rosewood.rosestacker.manager.EntityCacheManager;
@@ -24,47 +19,25 @@ import dev.rosewood.rosestacker.nms.storage.EntityDataEntry;
 import dev.rosewood.rosestacker.nms.storage.StackedEntityDataStorage;
 import dev.rosewood.rosestacker.stack.settings.EntityStackSettings;
 import dev.rosewood.rosestacker.stack.settings.ItemStackSettings;
-import dev.rosewood.rosestacker.utils.DataUtils;
-import dev.rosewood.rosestacker.utils.EntityUtils;
-import dev.rosewood.rosestacker.utils.ItemUtils;
-import dev.rosewood.rosestacker.utils.PersistentDataUtils;
-import dev.rosewood.rosestacker.utils.StackerUtils;
-import dev.rosewood.rosestacker.utils.ThreadUtils;
-import dev.rosewood.rosestacker.utils.VersionUtils;
-import java.util.ArrayList;
-import java.util.Arrays;
-import java.util.Collection;
-import java.util.HashMap;
-import java.util.HashSet;
-import java.util.List;
-import java.util.Map;
-import java.util.Map.Entry;
-import java.util.Objects;
-import java.util.Optional;
-import java.util.Set;
-import java.util.UUID;
-import java.util.concurrent.ConcurrentHashMap;
-import java.util.concurrent.TimeUnit;
-import java.util.function.Predicate;
-import java.util.stream.Collectors;
-import org.bukkit.Bukkit;
-import org.bukkit.Chunk;
-import org.bukkit.Location;
-import org.bukkit.Material;
+import dev.rosewood.rosestacker.utils.*;
+import io.lumine.mythic.bukkit.MythicBukkit;
+import io.lumine.mythic.core.mobs.ActiveMob;
+import org.bukkit.*;
 import org.bukkit.Particle.DustOptions;
-import org.bukkit.World;
 import org.bukkit.block.Block;
 import org.bukkit.block.CreatureSpawner;
-import org.bukkit.entity.ArmorStand;
-import org.bukkit.entity.Entity;
-import org.bukkit.entity.EntityType;
-import org.bukkit.entity.Item;
-import org.bukkit.entity.LivingEntity;
-import org.bukkit.entity.Player;
+import org.bukkit.entity.*;
 import org.bukkit.event.entity.CreatureSpawnEvent.SpawnReason;
 import org.bukkit.inventory.ItemStack;
 import org.bukkit.metadata.FixedMetadataValue;
 import org.bukkit.util.Vector;
+
+import java.util.*;
+import java.util.Map.Entry;
+import java.util.concurrent.ConcurrentHashMap;
+import java.util.concurrent.TimeUnit;
+import java.util.function.Predicate;
+import java.util.stream.Collectors;
 
 public class StackingThread implements StackingLogic, AutoCloseable {
 
@@ -78,18 +51,14 @@ public class StackingThread implements StackingLogic, AutoCloseable {
     private final HologramManager hologramManager;
     private final World targetWorld;
     private final boolean disabled;
-
-    private ScheduledTask entityStackTask, itemStackTask, nametagTask, hologramTask;
-    private ScheduledTask entityUnstackTask, entityCleanupTask;
-
     private final Map<UUID, StackedEntity> stackedEntities;
     private final Map<UUID, StackedItem> stackedItems;
     private final Map<Chunk, StackChunkData> stackChunkData;
-
     private final boolean dynamicEntityTags, dynamicItemTags;
     private final double entityDynamicViewRangeSqrd, itemDynamicViewRangeSqrd;
     private final boolean entityDynamicWallDetection, itemDynamicWallDetection;
-
+    private ScheduledTask entityStackTask, itemStackTask, nametagTask, hologramTask;
+    private ScheduledTask entityUnstackTask, entityCleanupTask;
     private volatile boolean stackingEntities;
     private volatile boolean stackingItems;
     private volatile boolean updatingNametags;
@@ -530,7 +499,7 @@ public class StackingThread implements StackingLogic, AutoCloseable {
 
     @Override
     public int removeAllEntityStacks() {
-        Set<EntityType> excludedEntityTypes = SettingKey.MISC_CLEARALL_EXCLUDED_ENTITY_TYPES.get().stream()
+        final Set<EntityType> excludedEntityTypes = SettingKey.MISC_CLEARALL_EXCLUDED_ENTITY_TYPES.get().stream()
                 .map(String::toUpperCase)
                 .map(x -> {
                     try {
@@ -541,10 +510,20 @@ public class StackingThread implements StackingLogic, AutoCloseable {
                 })
                 .filter(Objects::nonNull)
                 .collect(Collectors.toSet());
+        final List<String> excludedMythicMobs = SettingKey.MISC_CLEARALL_EXCLUDED_MYTHIC_MOBS.get();
+        final Predicate<Entity> excludedMythicMobsPredicate = entity -> {
+            if (!NPCsHook.mythicMobsEnabled())
+                return false;
+            final ActiveMob mob = MythicBukkit.inst().getMobManager().getMythicMobInstance(entity);
+            if (mob == null)
+                return false;
+            return excludedMythicMobs.contains(mob.getType().getInternalName());
+        };
 
         List<StackedEntity> toRemove = this.stackedEntities.values().stream()
                 .filter(x -> x.getEntity() != null && x.getEntity().getType() != EntityType.PLAYER)
                 .filter(x -> !excludedEntityTypes.contains(x.getEntity().getType()))
+                .filter(x -> !excludedMythicMobsPredicate.test(x.getEntity()))
                 .filter(x -> x.getStackSize() != 1 || SettingKey.MISC_CLEARALL_REMOVE_SINGLE.get())
                 .toList();
 
